@@ -54,11 +54,19 @@ export default function VisaVerificationCard() {
       const { data } = await api.post('/verify', values);
       setResult(data);
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'No matching visa record was found. Please check your details and try again.';
-      setErrorMsg(msg);
+      const status = err.response?.status;
+      const serverMsg = err.response?.data?.message || err.response?.data?.error;
+      if (status === 404) {
+        setErrorMsg(
+          serverMsg || 'No matching visa record was found. Please check your details and try again.'
+        );
+      } else if (status === 503) {
+        setErrorMsg('Verification service is temporarily unavailable. Please try again shortly.');
+      } else {
+        setErrorMsg(
+          serverMsg || 'No matching visa record was found. Please check your details and try again.'
+        );
+      }
     }
   };
 
