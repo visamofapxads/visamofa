@@ -29,5 +29,8 @@ export function errorHandler(err, req, res, _next) {
     console.error('[Server Error]', err);
   }
 
-  res.status(status).json({ error: message });
+  res.status(status).json({
+    error: message,
+    ...(err.code ? { code: err.code } : {}),
+  });
 }

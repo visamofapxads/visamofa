@@ -8,6 +8,14 @@ import {
   normalizeCredential,
 } from '../utils/security.js';
 
+async function safeLogVerification(supabase, payload) {
+  try {
+    await supabase.from('verification_logs').insert(payload);
+  } catch (logErr) {
+    console.error('[VerificationLog Error]', logErr?.message || logErr);
+  }
+}
+
 export async function verifyVisa(req, res, next) {
   const startTime = Date.now();
   try {
@@ -34,7 +42,7 @@ export async function verifyVisa(req, res, next) {
     const elapsedMs = () => Date.now() - startTime;
 
     if (!record) {
-      await supabase.from('verification_logs').insert({
+      await safeLogVerification(supabase, {
         visa_record_id: null,
         masked_passport: maskPassportNumber(normPassport),
         reference_number: normReference,
@@ -51,7 +59,7 @@ export async function verifyVisa(req, res, next) {
     }
 
     if (record.status !== 'Active') {
-      await supabase.from('verification_logs').insert({
+      await safeLogVerification(supabase, {
         visa_record_id: record.id,
         masked_passport: maskPassportNumber(normPassport),
         reference_number: normReference,
@@ -80,7 +88,7 @@ export async function verifyVisa(req, res, next) {
     }
 
     if (!doc) {
-      await supabase.from('verification_logs').insert({
+      await safeLogVerification(supabase, {
         visa_record_id: record.id,
         masked_passport: maskPassportNumber(normPassport),
         reference_number: normReference,
@@ -111,7 +119,7 @@ export async function verifyVisa(req, res, next) {
       throw signedError || new Error('Failed to generate secure download link.');
     }
 
-    await supabase.from('verification_logs').insert({
+    await safeLogVerification(supabase, {
       visa_record_id: record.id,
       masked_passport: maskPassportNumber(normPassport),
       reference_number: normReference,
