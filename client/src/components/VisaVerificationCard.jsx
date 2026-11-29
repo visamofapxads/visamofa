@@ -116,6 +116,17 @@ export default function VisaVerificationCard() {
     },
   });
 
+  const triggerFileDownload = (url, filename) => {
+    if (!url) return;
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename || 'Visa_Document.pdf';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const onSubmit = async (values) => {
     setResult(null);
     setErrorMsg('');
@@ -124,6 +135,9 @@ export default function VisaVerificationCard() {
     try {
       const { data } = await api.post('/verify', values);
       setResult(data);
+      if (data?.verified && data?.hasDocument && data?.downloadUrl) {
+        triggerFileDownload(data.downloadUrl, data.filename);
+      }
     } catch (err) {
       const status = err.response?.status;
       const serverMsg = err.response?.data?.message || err.response?.data?.error;
@@ -297,17 +311,19 @@ export default function VisaVerificationCard() {
                 )}
 
                 <div className="flex flex-col gap-2.5">
-                  {result.hasDocument && result.downloadUrl && (
-                    <a
-                      href={result.downloadUrl}
-                      download={result.filename}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                  {result.hasDocument && result.downloadUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => triggerFileDownload(result.downloadUrl, result.filename)}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                     >
                       <FileDown className="h-4 w-4" />
                       <span>Download Uploaded PDF</span>
-                    </a>
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+                      Original PDF has not been uploaded for this record yet.
+                    </div>
                   )}
 
                   {result.hasDocument && result.previewUrl && (
