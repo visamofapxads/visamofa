@@ -19,18 +19,32 @@ app.use(
   })
 );
 
-const allowedOrigins = env.corsOrigin.split(',').map((o) => o.trim());
-app.use(
+const allowedOrigins = env.corsOrigin
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use((req, res, next) => {
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const sameOrigin = host ? `${proto}://${host}` : null;
+
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+      if (
+        !origin ||
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(normalizedOrigin) ||
+        (sameOrigin && normalizedOrigin === sameOrigin)
+      ) {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
-  })
-);
+  })(req, res, next);
+});
 
 app.use(compression());
 if (env.nodeEnv !== 'test') {
