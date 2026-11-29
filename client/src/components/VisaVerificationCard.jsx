@@ -1,21 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   AlertCircle,
+  Calendar,
   CheckCircle2,
+  Eye,
   FileDown,
   FileText,
+  Globe,
   Hash,
   KeyRound,
   Loader2,
   Lock,
+  Printer,
   ShieldCheck,
+  User,
 } from 'lucide-react';
 import api from '../services/api';
 import { useSite } from '../context/SiteContext';
 import VerificationReportModal from './VerificationReportModal';
+import PdfPreviewModal from './admin/PdfPreviewModal';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 const verifySchema = z.object({
   passportNumber: z
@@ -32,11 +42,67 @@ const verifySchema = z.object({
     .regex(/^[a-zA-Z0-9-_/]+$/, 'Reference number contains invalid characters.'),
 });
 
+function PdfThumbnailPreview({ url, onOpenFull }) {
+  const canvasRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!url) return undefined;
+    let cancelled = false;
+    const task = pdfjsLib.getDocument(url);
+    task.promise
+      .then((doc) => doc.getPage(1))
+      .then((page) => {
+        if (cancelled || !canvasRef.current) return;
+        const viewport = page.getViewport({ scale: 0.45 });
+        const canvas = canvasRef.current;
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        return page.render({
+          canvasContext: canvas.getContext('2d'),
+          viewport,
+        }).promise;
+      })
+      .then(() => {
+        if (!cancelled) setLoaded(true);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      task.destroy?.();
+    };
+  }, [url]);
+
+  return (
+    <button
+      type="button"
+      onClick={onOpenFull}
+      className="group relative block overflow-hidden rounded-xl border border-navy-200 bg-navy-50 shadow-sm transition hover:border-brand-blue"
+      title="Click to preview full PDF"
+    >
+      {!loaded && (
+        <div className="flex h-44 w-32 items-center justify-center">
+          <Loader2 className="h-5 w-5 animate-spin text-brand-blue" />
+        </div>
+      )}
+      <canvas ref={canvasRef} className={loaded ? 'block max-h-48 w-auto' : 'hidden'} />
+      <div className="absolute inset-0 flex items-center justify-center bg-navy-950/0 opacity-0 transition group-hover:bg-navy-950/35 group-hover:opacity-100">
+        <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-navy-900 shadow">
+          <Eye className="h-3.5 w-3.5" />
+          <span>View</span>
+        </span>
+      </div>
+    </button>
+  );
+}
+
 export default function VisaVerificationCard() {
   const { settings } = useSite();
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [showReport, setShowReport] = useState(false);
+  const [showFullPdf, setShowFullPdf] = useState(false);
 
   const {
     register,
@@ -53,6 +119,8 @@ export default function VisaVerificationCard() {
   const onSubmit = async (values) => {
     setResult(null);
     setErrorMsg('');
+    setShowReport(false);
+    setShowFullPdf(false);
     try {
       const { data } = await api.post('/verify', values);
       setResult(data);
@@ -73,8 +141,10 @@ export default function VisaVerificationCard() {
     }
   };
 
+  const record = result?.reportData;
+
   return (
-    <div className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-elevated">
+    <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-elevated">
       {/* Top gradient accent rule */}
       <div className="h-1.5 w-full bg-gradient-to-r from-navy-900 via-brand-blue to-brand-purple" />
 
@@ -98,7 +168,6 @@ export default function VisaVerificationCard() {
         {/* Verification Form (Exactly TWO inputs) */}
         <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5" noValidate>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {/* Field 1: Passport Number */}
             <div>
               <label
                 htmlFor="passportNumber"
@@ -128,7 +197,6 @@ export default function VisaVerificationCard() {
               )}
             </div>
 
-            {/* Field 2: Reference Number */}
             <div>
               <label
                 htmlFor="referenceNumber"
@@ -197,77 +265,171 @@ export default function VisaVerificationCard() {
           </div>
         )}
 
-        {/* Verified Success State */}
+        {/* Verification Successful Result Card */}
         {result?.verified && (
-          <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
-              <div className="flex-1">
-                <h3 className="font-display text-base font-bold text-emerald-950">
-                  Visa Record Verified
-                </h3>
-                <p className="mt-1 text-sm text-emerald-800">{result.message}</p>
+          <div className="mt-8 rounded-2xl border border-navy-100 bg-white p-6 shadow-card sm:p-8">
+            {/* Centered Green Success Header */}
+            <div className="text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <CheckCircle2 className="h-8 w-8" />
+              </div>
+              <h3 className="mt-3 font-display text-xl font-bold text-emerald-700">
+                Verification Successful
+              </h3>
+              <p className="mt-1 text-xs text-navy-500">
+                {result.message || 'Passport and visa details have been verified successfully.'}
+              </p>
+            </div>
 
-                <dl className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-emerald-200/80 bg-white p-3.5 text-xs sm:grid-cols-3">
-                  <div>
-                    <dt className="text-navy-400">Reference Number</dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-navy-900">
-                      {result.referenceNumber}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-navy-400">Visa Type</dt>
-                    <dd className="mt-0.5 font-semibold text-navy-900">
-                      {result.visaType || 'Standard'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-navy-400">Status</dt>
-                    <dd className="mt-0.5 font-semibold text-emerald-700">{result.status}</dd>
-                  </div>
-                </dl>
+            {/* View Or Print Section (Uploaded PDF Preview + Actions) */}
+            <div className="mt-7 border-t border-navy-100 pt-6">
+              <div className="flex items-center gap-2 text-sm font-semibold text-navy-800">
+                <User className="h-4 w-4 text-navy-500" />
+                <span>View Or Print Document</span>
+              </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="mt-3 flex flex-wrap items-start gap-5">
+                {result.hasDocument && result.previewUrl && (
+                  <PdfThumbnailPreview
+                    url={result.previewUrl}
+                    onOpenFull={() => setShowFullPdf(true)}
+                  />
+                )}
+
+                <div className="flex flex-col gap-2.5">
                   {result.hasDocument && result.downloadUrl && (
                     <a
                       href={result.downloadUrl}
                       download={result.filename}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                     >
                       <FileDown className="h-4 w-4" />
-                      <span>Download Original PDF</span>
+                      <span>Download Uploaded PDF</span>
                     </a>
                   )}
 
-                  {result.reportData && (
+                  {result.hasDocument && result.previewUrl && (
                     <button
                       type="button"
-                      onClick={() => setShowReport(true)}
-                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-purple bg-white px-4 py-2.5 text-sm font-semibold text-brand-purple shadow-sm transition hover:bg-purple-50"
+                      onClick={() => setShowFullPdf(true)}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-navy-200 bg-white px-4 py-2 text-xs font-semibold text-navy-700 hover:bg-navy-50"
                     >
-                      <FileText className="h-4 w-4" />
-                      <span>View / Print Verification Report</span>
+                      <Eye className="h-4 w-4" />
+                      <span>Preview Full PDF</span>
                     </button>
                   )}
 
-                  {result.hasDocument && result.downloadUrl && (
-                    <span className="text-xs text-emerald-800/80">
-                      Link expires in {result.expiresInSeconds || 120} seconds
+                  {record && (
+                    <button
+                      type="button"
+                      onClick={() => setShowReport(true)}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-purple/30 bg-purple-50/60 px-4 py-2 text-xs font-semibold text-brand-purple hover:bg-purple-100"
+                    >
+                      <Printer className="h-4 w-4" />
+                      <span>Print Verification Summary</span>
+                    </button>
+                  )}
+
+                  {result.hasDocument && (
+                    <span className="text-[11px] text-navy-400">
+                      Secure link expires in {result.expiresInSeconds || 120}s
                     </span>
                   )}
                 </div>
               </div>
             </div>
+
+            {/* Personal Information */}
+            {record && (
+              <div className="mt-7 border-t border-navy-100 pt-6">
+                <div className="flex items-center gap-2 text-sm font-semibold text-navy-800">
+                  <FileText className="h-4 w-4 text-navy-500" />
+                  <span>Personal Information</span>
+                </div>
+
+                <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-navy-400">Full Name</dt>
+                    <dd className="mt-0.5 font-display text-sm font-bold uppercase text-navy-900">
+                      {record.applicant_name || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-navy-400">Date of Birth</dt>
+                    <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-navy-900">
+                      <Calendar className="h-3.5 w-3.5 text-navy-400" />
+                      <span>{record.birth_date || '—'}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-navy-400">Nationality</dt>
+                    <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-navy-900">
+                      <Globe className="h-3.5 w-3.5 text-navy-400" />
+                      <span>{record.nationality || '—'}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-navy-400">Occupation / Place of Issue</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-navy-900">
+                      {record.occupation || record.place_of_issue || '—'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {/* Passport & Visa Information */}
+            {record && (
+              <div className="mt-7 border-t border-navy-100 pt-6">
+                <div className="flex items-center gap-2 text-sm font-semibold text-navy-800">
+                  <FileText className="h-4 w-4 text-navy-500" />
+                  <span>Passport &amp; Visa Information</span>
+                </div>
+
+                <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <div>
+                    <dt className="text-xs text-navy-400">Passport Number</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-bold text-navy-900">
+                      {record.passport_number || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-navy-400">Reference Number</dt>
+                    <dd className="mt-0.5 font-mono text-sm font-bold text-navy-900">
+                      {record.reference_number || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-navy-400">Visa Number / Type</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-navy-900">
+                      {record.visa_number || record.visa_type || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-navy-400">Expiry Date</dt>
+                    <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-navy-900">
+                      <Calendar className="h-3.5 w-3.5 text-navy-400" />
+                      <span>{record.visa_expiry_date || '—'}</span>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {showReport && result?.reportData && (
-        <VerificationReportModal
-          record={result.reportData}
-          onClose={() => setShowReport(false)}
+      {showReport && record && (
+        <VerificationReportModal record={record} onClose={() => setShowReport(false)} />
+      )}
+
+      {showFullPdf && result?.previewUrl && (
+        <PdfPreviewModal
+          url={result.previewUrl}
+          filename={result.filename}
+          onClose={() => setShowFullPdf(false)}
         />
       )}
     </div>

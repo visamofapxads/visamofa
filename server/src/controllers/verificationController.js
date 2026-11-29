@@ -114,11 +114,16 @@ export async function verifyVisa(req, res, next) {
 
     const safeFilename = buildSafeVisaFilename(record.applicant_name, record.reference_number);
 
-    const { data: signedData, error: signedError } = await supabase.storage
-      .from(doc.storage_bucket)
-      .createSignedUrl(doc.storage_path, env.signedUrlExpirySeconds, {
-        download: safeFilename,
-      });
+    const [{ data: signedData, error: signedError }, { data: previewData }] = await Promise.all([
+      supabase.storage
+        .from(doc.storage_bucket)
+        .createSignedUrl(doc.storage_path, env.signedUrlExpirySeconds, {
+          download: safeFilename,
+        }),
+      supabase.storage
+        .from(doc.storage_bucket)
+        .createSignedUrl(doc.storage_path, env.signedUrlExpirySeconds),
+    ]);
 
     if (signedError || !signedData?.signedUrl) {
       throw signedError || new Error('Failed to generate secure download link.');
@@ -143,9 +148,10 @@ export async function verifyVisa(req, res, next) {
       visaExpiryDate: record.visa_expiry_date,
       filename: safeFilename,
       downloadUrl: signedData.signedUrl,
+      previewUrl: previewData?.signedUrl || signedData.signedUrl,
       expiresInSeconds: env.signedUrlExpirySeconds,
       reportData: record,
-      message: 'Visa record verified successfully. Your original PDF document is ready for download.',
+      message: 'Visa details have been verified successfully.',
     });
   } catch (err) {
     next(err);
