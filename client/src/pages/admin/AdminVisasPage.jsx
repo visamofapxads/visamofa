@@ -3,6 +3,7 @@ import {
   Download,
   Edit3,
   Eye,
+  FileCheck2,
   FileText,
   Loader2,
   Plus,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import PdfPreviewModal from '../../components/admin/PdfPreviewModal';
+import VerificationReportModal from '../../components/VerificationReportModal';
 import api from '../../services/api';
 
 const EMPTY_FORM = {
@@ -58,6 +60,7 @@ export default function AdminVisasPage() {
   const [saving, setSaving] = useState(false);
 
   const [viewingRecord, setViewingRecord] = useState(null);
+  const [reportRecord, setReportRecord] = useState(null);
   const [deletingRecord, setDeletingRecord] = useState(null);
   const [pdfPreview, setPdfPreview] = useState(null); // { url, filename }
 
@@ -335,6 +338,14 @@ export default function AdminVisasPage() {
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
+                            onClick={() => setReportRecord(rec)}
+                            title="Company Verification Report (Print/PDF)"
+                            className="rounded-lg p-1.5 text-brand-purple hover:bg-purple-50"
+                          >
+                            <FileCheck2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setViewingRecord(rec)}
                             title="View details"
                             className="rounded-lg p-1.5 text-navy-500 hover:bg-navy-100"
@@ -571,6 +582,14 @@ export default function AdminVisasPage() {
           url={pdfPreview.url}
           filename={pdfPreview.filename}
           onClose={() => setPdfPreview(null)}
+        />
+      )}
+
+      {/* Company-Issued Verification Report Modal */}
+      {reportRecord && (
+        <VerificationReportModal
+          record={reportRecord}
+          onClose={() => setReportRecord(null)}
         />
       )}
     </AdminLayout>

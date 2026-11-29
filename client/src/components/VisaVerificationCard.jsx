@@ -6,6 +6,7 @@ import {
   AlertCircle,
   CheckCircle2,
   FileDown,
+  FileText,
   Hash,
   KeyRound,
   Loader2,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useSite } from '../context/SiteContext';
+import VerificationReportModal from './VerificationReportModal';
 
 const verifySchema = z.object({
   passportNumber: z
@@ -34,6 +36,7 @@ export default function VisaVerificationCard() {
   const { settings } = useSite();
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [showReport, setShowReport] = useState(false);
 
   const {
     register,
@@ -224,8 +227,8 @@ export default function VisaVerificationCard() {
                   </div>
                 </dl>
 
-                {result.hasDocument && result.downloadUrl && (
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  {result.hasDocument && result.downloadUrl && (
                     <a
                       href={result.downloadUrl}
                       download={result.filename}
@@ -236,16 +239,37 @@ export default function VisaVerificationCard() {
                       <FileDown className="h-4 w-4" />
                       <span>Download Original PDF</span>
                     </a>
+                  )}
+
+                  {result.reportData && (
+                    <button
+                      type="button"
+                      onClick={() => setShowReport(true)}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-purple bg-white px-4 py-2.5 text-sm font-semibold text-brand-purple shadow-sm transition hover:bg-purple-50"
+                    >
+                      <FileText className="h-4 w-4" />
+                      <span>View / Print Verification Report</span>
+                    </button>
+                  )}
+
+                  {result.hasDocument && result.downloadUrl && (
                     <span className="text-xs text-emerald-800/80">
                       Link expires in {result.expiresInSeconds || 120} seconds
                     </span>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
           </div>
         )}
       </div>
+
+      {showReport && result?.reportData && (
+        <VerificationReportModal
+          record={result.reportData}
+          onClose={() => setShowReport(false)}
+        />
+      )}
     </div>
   );
 }

@@ -30,7 +30,9 @@ export async function verifyVisa(req, res, next) {
     // Dual-credential exact match: BOTH passport_number AND reference_number must match
     const { data: record, error: lookupError } = await supabase
       .from('visa_records')
-      .select('id, applicant_name, passport_number, reference_number, visa_type, visa_expiry_date, status')
+      .select(
+        'id, applicant_name, passport_number, reference_number, visa_number, visa_type, nationality, birth_date, passport_issue_date, passport_expiry_date, visa_issue_date, visa_expiry_date, place_of_issue, occupation, employer_name, visa_fees, application_number, applicant_photo_path, status'
+      )
       .eq('passport_number', normPassport)
       .eq('reference_number', normReference)
       .maybeSingle();
@@ -98,12 +100,15 @@ export async function verifyVisa(req, res, next) {
         response_time_ms: elapsedMs(),
       });
 
-      return res.status(404).json({
+      return res.json({
         verified: true,
         hasDocument: false,
         referenceNumber: record.reference_number,
+        visaType: record.visa_type,
+        visaExpiryDate: record.visa_expiry_date,
         status: record.status,
-        message: 'Your visa record is active, but the original PDF document is not yet attached. Please contact support.',
+        reportData: record,
+        message: 'Visa record verified. You can view/print the verification report below (original PDF not yet attached).',
       });
     }
 
@@ -139,6 +144,7 @@ export async function verifyVisa(req, res, next) {
       filename: safeFilename,
       downloadUrl: signedData.signedUrl,
       expiresInSeconds: env.signedUrlExpirySeconds,
+      reportData: record,
       message: 'Visa record verified successfully. Your original PDF document is ready for download.',
     });
   } catch (err) {

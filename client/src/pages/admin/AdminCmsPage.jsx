@@ -142,6 +142,76 @@ export default function AdminCmsPage() {
                 }}
                 className="w-full rounded-xl border border-navy-200 px-3 py-1.5 text-xs"
               />
+              {settings.logo_url && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img src={settings.logo_url} alt="Logo" className="h-8 rounded border p-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => setSettings((s) => ({ ...s, logo_url: null }))}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-navy-700">
+                Report Watermark Image (PNG/SVG)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const url = await uploadImage(file, 'company-assets');
+                    setSettings((s) => ({ ...s, report_watermark_url: url }));
+                  }
+                }}
+                className="w-full rounded-xl border border-navy-200 px-3 py-1.5 text-xs"
+              />
+              {settings.report_watermark_url && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img src={settings.report_watermark_url} alt="Watermark" className="h-8 rounded border p-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => setSettings((s) => ({ ...s, report_watermark_url: null }))}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-navy-700">
+                Report Header / Brand Graphic (Optional)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const url = await uploadImage(file, 'company-assets');
+                    setSettings((s) => ({ ...s, report_banner_url: url }));
+                  }
+                }}
+                className="w-full rounded-xl border border-navy-200 px-3 py-1.5 text-xs"
+              />
+              {settings.report_banner_url && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img src={settings.report_banner_url} alt="Header Graphic" className="h-8 rounded border p-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => setSettings((s) => ({ ...s, report_banner_url: null }))}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-navy-700">Contact Email</label>
