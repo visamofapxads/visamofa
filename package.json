@@ -1,0 +1,14 @@
+{
+  "name": "veripass-visa-verification",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Professional Visa Verification Platform with Supabase PostgreSQL, Storage, Express API, and React",
+  "scripts": {
+    "install:all": "npm install --prefix client && npm install --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "build:client": "npm run build --prefix client",
+    "start:server": "npm run start --prefix server",
+    "test:server": "npm test --prefix server"
+  }
+}
