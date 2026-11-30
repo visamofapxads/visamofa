@@ -21,6 +21,16 @@ export default function PublicLayout({ children, pageSlug = 'home', title, descr
       document.head.appendChild(metaDesc);
     }
     if (resolvedDesc) metaDesc.setAttribute('content', resolvedDesc);
+
+    if (settings.favicon_url) {
+      let link = document.querySelector("link[rel~='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = settings.favicon_url;
+    }
   }, [seo, settings, pageSlug, title, description]);
 
   return (

@@ -27,19 +27,34 @@ import PdfPreviewModal from './admin/PdfPreviewModal';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
+const SEARCH_TYPE_OPTIONS = [
+  { value: 'passport_number', label: 'Passport Number', placeholder: 'e.g. A12345678' },
+  { value: 'visa_number', label: 'Visa Number', placeholder: 'e.g. V-884422110' },
+  { value: 'visa_document_number', label: 'Visa Document Number', placeholder: 'e.g. DOC-2026-01' },
+  { value: 'application_number', label: 'Visa Application Number', placeholder: 'e.g. APP-2026-77412' },
+  { value: 'reference_number', label: 'Reference Number', placeholder: 'e.g. VP-2026-10001' },
+];
+
 const verifySchema = z.object({
-  passportNumber: z
+  searchType: z.enum([
+    'passport_number',
+    'visa_number',
+    'visa_document_number',
+    'application_number',
+    'reference_number',
+  ]),
+  searchValue: z
     .string()
     .trim()
-    .min(4, 'Enter a valid passport number (at least 4 characters).')
-    .max(30, 'Passport number is too long.')
-    .regex(/^[a-zA-Z0-9-]+$/, 'Use only letters, numbers, and hyphens.'),
-  referenceNumber: z
+    .min(4, 'Enter a valid number (at least 4 characters).')
+    .max(50, 'Value is too long.')
+    .regex(/^[a-zA-Z0-9-_/]+$/, 'Contains invalid characters.'),
+  secondaryValue: z
     .string()
     .trim()
-    .min(4, 'Enter a valid reference number (at least 4 characters).')
-    .max(50, 'Reference number is too long.')
-    .regex(/^[a-zA-Z0-9-_/]+$/, 'Reference number contains invalid characters.'),
+    .min(4, 'Enter a valid order / reference number (at least 4 characters).')
+    .max(50, 'Value is too long.')
+    .regex(/^[a-zA-Z0-9-_/]+$/, 'Contains invalid characters.'),
 });
 
 function PdfThumbnailPreview({ url, onOpenFull }) {
@@ -106,15 +121,21 @@ export default function VisaVerificationCard() {
 
   const {
     register,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(verifySchema),
     defaultValues: {
-      passportNumber: '',
-      referenceNumber: '',
+      searchType: 'passport_number',
+      searchValue: '',
+      secondaryValue: '',
     },
   });
+
+  const selectedSearchType = watch('searchType');
+  const activeOption =
+    SEARCH_TYPE_OPTIONS.find((opt) => opt.value === selectedSearchType) || SEARCH_TYPE_OPTIONS[0];
 
   const triggerFileDownload = (url, filename) => {
     if (!url) return;
@@ -179,63 +200,83 @@ export default function VisaVerificationCard() {
           </div>
         </div>
 
-        {/* Verification Form (Exactly TWO inputs) */}
+        {/* Verification Form (Dropdown Search Type + Order/Reference Number) */}
         <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5" noValidate>
+          <div>
+            <label
+              htmlFor="searchType"
+              className="mb-1.5 block text-sm font-semibold text-navy-800"
+            >
+              Search By
+            </label>
+            <select
+              id="searchType"
+              {...register('searchType')}
+              className="w-full rounded-xl border border-navy-200 bg-navy-50/40 px-4 py-3 text-sm font-medium text-navy-900 focus:border-brand-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+            >
+              {SEARCH_TYPE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label
-                htmlFor="passportNumber"
+                htmlFor="searchValue"
                 className="mb-1.5 block text-sm font-semibold text-navy-800"
               >
-                Passport Number
+                {activeOption.label}
               </label>
               <div className="relative">
                 <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
                 <input
-                  id="passportNumber"
+                  id="searchValue"
                   type="text"
                   autoComplete="off"
-                  placeholder="e.g. A12345678"
-                  {...register('passportNumber')}
+                  placeholder={activeOption.placeholder}
+                  {...register('searchValue')}
                   className={`w-full rounded-xl border bg-navy-50/40 py-3 pl-10 pr-4 font-mono text-sm uppercase text-navy-900 placeholder:normal-case placeholder:text-navy-400 focus:bg-white focus:outline-none focus:ring-2 ${
-                    errors.passportNumber
+                    errors.searchValue
                       ? 'border-red-400 focus:ring-red-200'
                       : 'border-navy-200 focus:border-brand-blue focus:ring-blue-100'
                   }`}
                 />
               </div>
-              {errors.passportNumber && (
+              {errors.searchValue && (
                 <p className="mt-1.5 text-xs font-medium text-red-600">
-                  {errors.passportNumber.message}
+                  {errors.searchValue.message}
                 </p>
               )}
             </div>
 
             <div>
               <label
-                htmlFor="referenceNumber"
+                htmlFor="secondaryValue"
                 className="mb-1.5 block text-sm font-semibold text-navy-800"
               >
-                Reference Number
+                Order / Reference Number
               </label>
               <div className="relative">
                 <Hash className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
                 <input
-                  id="referenceNumber"
+                  id="secondaryValue"
                   type="text"
                   autoComplete="off"
-                  placeholder="e.g. VP-2026-90412"
-                  {...register('referenceNumber')}
+                  placeholder="e.g. VP-2026-10001"
+                  {...register('secondaryValue')}
                   className={`w-full rounded-xl border bg-navy-50/40 py-3 pl-10 pr-4 font-mono text-sm uppercase text-navy-900 placeholder:normal-case placeholder:text-navy-400 focus:bg-white focus:outline-none focus:ring-2 ${
-                    errors.referenceNumber
+                    errors.secondaryValue
                       ? 'border-red-400 focus:ring-red-200'
                       : 'border-navy-200 focus:border-brand-blue focus:ring-blue-100'
                   }`}
                 />
               </div>
-              {errors.referenceNumber && (
+              {errors.secondaryValue && (
                 <p className="mt-1.5 text-xs font-medium text-red-600">
-                  {errors.referenceNumber.message}
+                  {errors.secondaryValue.message}
                 </p>
               )}
             </div>

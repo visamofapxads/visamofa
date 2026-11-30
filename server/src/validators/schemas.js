@@ -14,20 +14,31 @@ const optionalStr = z
   .nullable()
   .transform((v) => (v === '' ? null : v));
 
-export const verifyVisaSchema = z.object({
-  passportNumber: z
-    .string({ required_error: 'Passport number is required.' })
+const credentialString = (label) =>
+  z
+    .string({ required_error: `${label} is required.` })
     .trim()
-    .min(4, 'Passport number must be at least 4 characters.')
-    .max(30, 'Passport number is too long.')
-    .regex(/^[a-zA-Z0-9-]+$/, 'Passport number may only contain letters, numbers, and hyphens.'),
-  referenceNumber: z
-    .string({ required_error: 'Reference number is required.' })
-    .trim()
-    .min(4, 'Reference number must be at least 4 characters.')
-    .max(50, 'Reference number is too long.')
-    .regex(/^[a-zA-Z0-9-_/]+$/, 'Reference number contains invalid characters.'),
-});
+    .min(4, `${label} must be at least 4 characters.`)
+    .max(50, `${label} is too long.`)
+    .regex(/^[a-zA-Z0-9-_/]+$/, `${label} contains invalid characters.`);
+
+export const verifyVisaSchema = z.union([
+  z.object({
+    passportNumber: credentialString('Passport number'),
+    referenceNumber: credentialString('Reference number'),
+  }),
+  z.object({
+    searchType: z.enum([
+      'passport_number',
+      'visa_number',
+      'visa_document_number',
+      'application_number',
+      'reference_number',
+    ]),
+    searchValue: credentialString('Primary search value'),
+    secondaryValue: credentialString('Order / Reference number'),
+  }),
+]);
 
 export const visaRecordSchema = z.object({
   applicant_name: z.string().trim().min(2, 'Applicant name is required.').max(120),
@@ -56,6 +67,8 @@ export const visaRecordSchema = z.object({
   employer_name: optionalStr,
   visa_fees: optionalStr,
   application_number: optionalStr,
+  order_number: optionalStr,
+  visa_document_number: optionalStr,
   status: z.enum(['Active', 'Expired', 'Suspended', 'Pending']).default('Active'),
 });
 

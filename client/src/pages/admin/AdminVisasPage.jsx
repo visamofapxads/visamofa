@@ -34,6 +34,8 @@ const EMPTY_FORM = {
   employer_name: '',
   visa_fees: '',
   application_number: '',
+  order_number: '',
+  visa_document_number: '',
   status: 'Active',
 };
 
@@ -111,6 +113,8 @@ export default function AdminVisasPage() {
       employer_name: rec.employer_name || '',
       visa_fees: rec.visa_fees || '',
       application_number: rec.application_number || '',
+      order_number: rec.order_number || '',
+      visa_document_number: rec.visa_document_number || '',
       status: rec.status || 'Active',
     });
     setPdfFile(null);
@@ -446,6 +450,8 @@ export default function AdminVisasPage() {
                   { name: 'employer_name', label: 'Employer Name' },
                   { name: 'visa_fees', label: 'Visa Fees' },
                   { name: 'application_number', label: 'Application Number' },
+                  { name: 'order_number', label: 'Order Number' },
+                  { name: 'visa_document_number', label: 'Visa Document Number' },
                 ].map((field) => (
                   <div key={field.name}>
                     <label className="mb-1 block text-xs font-semibold text-navy-700">

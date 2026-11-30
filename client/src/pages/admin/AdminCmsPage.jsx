@@ -157,6 +157,35 @@ export default function AdminCmsPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-navy-700">
+                Website Favicon Upload (PNG/SVG/ICO)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const url = await uploadImage(file, 'company-assets');
+                    setSettings((s) => ({ ...s, favicon_url: url }));
+                  }
+                }}
+                className="w-full rounded-xl border border-navy-200 px-3 py-1.5 text-xs"
+              />
+              {settings.favicon_url && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img src={settings.favicon_url} alt="Favicon" className="h-7 w-7 rounded border p-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => setSettings((s) => ({ ...s, favicon_url: null }))}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-navy-700">
                 Report Watermark Image (PNG/SVG)
               </label>
               <input
@@ -743,6 +772,35 @@ export default function AdminCmsPage() {
                     onChange={(e) => setSettings({ ...settings, footer_text_color: e.target.value })}
                   />
                 </label>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-navy-700">
+                  Footer Background Image (Optional)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const url = await uploadImage(file, 'company-assets');
+                      setSettings((s) => ({ ...s, footer_bg_image_url: url }));
+                    }
+                  }}
+                  className="w-full rounded-xl border border-navy-200 px-3 py-1.5 text-xs"
+                />
+                {settings.footer_bg_image_url && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <img src={settings.footer_bg_image_url} alt="Footer Bg" className="h-10 rounded border p-0.5" />
+                    <button
+                      type="button"
+                      onClick={() => setSettings((s) => ({ ...s, footer_bg_image_url: null }))}
+                      className="text-xs text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
             <button

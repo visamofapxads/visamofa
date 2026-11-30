@@ -23,6 +23,13 @@ export default function Footer() {
       style={{
         backgroundColor: settings.footer_bg_color || '#08132B',
         color: settings.footer_text_color || '#E2E8F0',
+        ...(settings.footer_bg_image_url
+          ? {
+              backgroundImage: `linear-gradient(rgba(8, 19, 43, 0.88), rgba(8, 19, 43, 0.94)), url(${settings.footer_bg_image_url})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : {}),
       }}
       className="border-t border-white/10"
     >

@@ -20,22 +20,35 @@ export async function verifyVisa(req, res, next) {
   const startTime = Date.now();
   try {
     const parsed = verifyVisaSchema.parse(req.body);
-    const normPassport = normalizeCredential(parsed.passportNumber);
-    const normReference = normalizeCredential(parsed.referenceNumber);
-
     const supabase = getSupabaseAdmin();
     const ipHash = hashIp(req.ip);
     const userAgent = String(req.headers['user-agent'] || '').slice(0, 250);
 
-    // Dual-credential exact match: BOTH passport_number AND reference_number must match
-    const { data: record, error: lookupError } = await supabase
+    const isLegacyPair = 'passportNumber' in parsed;
+    const primaryCol = isLegacyPair ? 'passport_number' : parsed.searchType;
+    const normPrimary = normalizeCredential(
+      isLegacyPair ? parsed.passportNumber : parsed.searchValue
+    );
+    const normSecondary = normalizeCredential(
+      isLegacyPair ? parsed.referenceNumber : parsed.secondaryValue
+    );
+
+    let query = supabase
       .from('visa_records')
       .select(
-        'id, applicant_name, passport_number, reference_number, visa_number, visa_type, nationality, birth_date, passport_issue_date, passport_expiry_date, visa_issue_date, visa_expiry_date, place_of_issue, occupation, employer_name, visa_fees, application_number, applicant_photo_path, status'
+        'id, applicant_name, passport_number, reference_number, visa_number, visa_document_number, order_number, visa_type, nationality, birth_date, passport_issue_date, passport_expiry_date, visa_issue_date, visa_expiry_date, place_of_issue, occupation, employer_name, visa_fees, application_number, applicant_photo_path, status'
       )
-      .eq('passport_number', normPassport)
-      .eq('reference_number', normReference)
-      .maybeSingle();
+      .ilike(primaryCol, normPrimary);
+
+    if (isLegacyPair) {
+      query = query.ilike('reference_number', normSecondary);
+    } else {
+      query = query.or(
+        `reference_number.ilike.${normSecondary},order_number.ilike.${normSecondary},passport_number.ilike.${normSecondary}`
+      );
+    }
+
+    const { data: record, error: lookupError } = await query.maybeSingle();
 
     if (lookupError) {
       throw lookupError;
@@ -46,8 +59,8 @@ export async function verifyVisa(req, res, next) {
     if (!record) {
       await safeLogVerification(supabase, {
         visa_record_id: null,
-        masked_passport: maskPassportNumber(normPassport),
-        reference_number: normReference,
+        masked_passport: maskPassportNumber(normPrimary),
+        reference_number: normSecondary,
         status: 'not_found',
         ip_hash: ipHash,
         user_agent: userAgent,
@@ -63,8 +76,8 @@ export async function verifyVisa(req, res, next) {
     if (record.status !== 'Active') {
       await safeLogVerification(supabase, {
         visa_record_id: record.id,
-        masked_passport: maskPassportNumber(normPassport),
-        reference_number: normReference,
+        masked_passport: maskPassportNumber(record.passport_number),
+        reference_number: record.reference_number,
         status: 'inactive',
         ip_hash: ipHash,
         user_agent: userAgent,
@@ -92,8 +105,8 @@ export async function verifyVisa(req, res, next) {
     if (!doc) {
       await safeLogVerification(supabase, {
         visa_record_id: record.id,
-        masked_passport: maskPassportNumber(normPassport),
-        reference_number: normReference,
+        masked_passport: maskPassportNumber(record.passport_number),
+        reference_number: record.reference_number,
         status: 'no_document',
         ip_hash: ipHash,
         user_agent: userAgent,
@@ -131,8 +144,8 @@ export async function verifyVisa(req, res, next) {
 
     await safeLogVerification(supabase, {
       visa_record_id: record.id,
-      masked_passport: maskPassportNumber(normPassport),
-      reference_number: normReference,
+      masked_passport: maskPassportNumber(record.passport_number),
+      reference_number: record.reference_number,
       status: 'success',
       ip_hash: ipHash,
       user_agent: userAgent,
