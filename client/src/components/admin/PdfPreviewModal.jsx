@@ -15,6 +15,14 @@ export default function PdfPreviewModal({ url, filename, onClose }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     if (!url) return undefined;
     let cancelled = false;
     setLoading(true);
@@ -65,19 +73,25 @@ export default function PdfPreviewModal({ url, filename, onClose }) {
   }, [pdfDoc, pageNum, scale]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-3 backdrop-blur-sm sm:p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-navy-100 px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-navy-100 px-4 py-3 sm:px-5 sm:py-3.5">
           <div className="min-w-0">
             <h3 className="truncate font-display text-sm font-bold text-navy-900">
               Original PDF Preview — {filename || 'Document.pdf'}
             </h3>
-            <p className="text-xs text-navy-400">
+            <p className="hidden text-xs text-navy-400 sm:block">
               Preserved original document bytes (read-only preview)
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {url && (
               <a
                 href={url}
@@ -93,10 +107,11 @@ export default function PdfPreviewModal({ url, filename, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-navy-500 hover:bg-navy-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-700 hover:bg-navy-100"
               aria-label="Close preview"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
+              <span>Close</span>
             </button>
           </div>
         </div>
