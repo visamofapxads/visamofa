@@ -85,6 +85,7 @@ export default function AdminCmsPage() {
   const tabs = [
     { id: 'general', label: 'General & Announcement' },
     { id: 'slides', label: 'Hero Slides' },
+    { id: 'promos', label: 'Promotional Images' },
     { id: 'steps', label: 'How It Works' },
     { id: 'stats', label: 'Statistics' },
     { id: 'reviews', label: 'Reviews' },
@@ -444,6 +445,125 @@ export default function AdminCmsPage() {
                     Save Slide
                   </button>
                 </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* PROMOTIONAL IMAGES */}
+      {tab === 'promos' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-navy-500">
+              Upload promotional images displayed below the hero &amp; verification section on the homepage.
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const list = Array.isArray(settings.promo_banners) ? settings.promo_banners : [];
+                  setSettings({
+                    ...settings,
+                    promo_banners: [
+                      ...list,
+                      { id: String(Date.now()), title: '', image_url: '', link: '', is_active: true },
+                    ],
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 text-xs font-semibold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Promotional Image</span>
+              </button>
+              <button
+                type="button"
+                onClick={saveSettings}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-4 py-2 text-xs font-semibold text-white"
+              >
+                <Save className="h-4 w-4" />
+                <span>Save All Promos</span>
+              </button>
+            </div>
+          </div>
+
+          {(Array.isArray(settings.promo_banners) ? settings.promo_banners : []).map((promo, idx) => (
+            <div key={promo.id || idx} className="rounded-2xl border border-navy-100 bg-white p-5 shadow-sm">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={promo.title || ''}
+                  onChange={(e) => {
+                    const updated = settings.promo_banners.map((p, i) =>
+                      i === idx ? { ...p, title: e.target.value } : p
+                    );
+                    setSettings({ ...settings, promo_banners: updated });
+                  }}
+                  placeholder="Optional Banner Title"
+                  className="rounded-xl border border-navy-200 px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  value={promo.link || ''}
+                  onChange={(e) => {
+                    const updated = settings.promo_banners.map((p, i) =>
+                      i === idx ? { ...p, link: e.target.value } : p
+                    );
+                    setSettings({ ...settings, promo_banners: updated });
+                  }}
+                  placeholder="Optional Click Link (e.g. /contact or https://...)"
+                  className="rounded-xl border border-navy-200 px-3 py-2 text-sm"
+                />
+                <div className="sm:col-span-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const url = await uploadImage(file, 'company-assets');
+                        const updated = settings.promo_banners.map((p, i) =>
+                          i === idx ? { ...p, image_url: url } : p
+                        );
+                        setSettings({ ...settings, promo_banners: updated });
+                      }
+                    }}
+                    className="w-full rounded-xl border border-navy-200 px-3 py-1.5 text-xs"
+                  />
+                  {promo.image_url && (
+                    <img
+                      src={promo.image_url}
+                      alt={promo.title || 'Promo'}
+                      className="mt-2 h-24 rounded-lg border object-cover"
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={promo.is_active !== false}
+                    onChange={(e) => {
+                      const updated = settings.promo_banners.map((p, i) =>
+                        i === idx ? { ...p, is_active: e.target.checked } : p
+                      );
+                      setSettings({ ...settings, promo_banners: updated });
+                    }}
+                  />
+                  <span>Active</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = settings.promo_banners.filter((_, i) => i !== idx);
+                    setSettings({ ...settings, promo_banners: updated });
+                  }}
+                  className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
             </div>
           ))}

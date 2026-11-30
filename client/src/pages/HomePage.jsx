@@ -6,16 +6,69 @@ import VisaVerificationCard from '../components/VisaVerificationCard';
 import HowItWorksSection from '../components/HowItWorksSection';
 import StatisticsSection from '../components/StatisticsSection';
 import ReviewsSection from '../components/ReviewsSection';
+import { useSite } from '../context/SiteContext';
 
 export default function HomePage() {
+  const { settings } = useSite();
+  const promoBanners = Array.isArray(settings?.promo_banners)
+    ? settings.promo_banners.filter((b) => b?.is_active !== false && b?.image_url)
+    : [];
+
   return (
     <PublicLayout pageSlug="home">
       <HeroSlider />
 
       {/* Main Verification Card Section */}
-      <section className="relative z-30 -mt-12 px-4 pb-16 sm:-mt-16 sm:px-6 lg:px-8">
+      <section className="relative z-30 -mt-10 px-4 pb-12 sm:-mt-14 sm:px-6 lg:px-8">
         <VisaVerificationCard />
       </section>
+
+      {/* Promotional Images Section (Admin-Managed) */}
+      {promoBanners.length > 0 && (
+        <section className="bg-white pb-14 pt-4">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {promoBanners.map((banner, idx) => {
+                const img = (
+                  <div className="group overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-elevated">
+                    <img
+                      src={banner.image_url}
+                      alt={banner.title || `Promotion ${idx + 1}`}
+                      className="h-52 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      loading="lazy"
+                    />
+                    {banner.title && (
+                      <div className="px-4 py-3">
+                        <p className="font-display text-sm font-bold text-navy-900">
+                          {banner.title}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+                return banner.link ? (
+                  banner.link.startsWith('http') ? (
+                    <a
+                      key={banner.id || idx}
+                      href={banner.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {img}
+                    </a>
+                  ) : (
+                    <Link key={banner.id || idx} to={banner.link}>
+                      {img}
+                    </Link>
+                  )
+                ) : (
+                  <div key={banner.id || idx}>{img}</div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       <HowItWorksSection />
       <StatisticsSection />
